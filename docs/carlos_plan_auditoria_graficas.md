@@ -114,9 +114,9 @@ Se usó una pérdida cuadrática conocida, su gradiente y dos trayectorias gener
 
 Esta prueba no demuestra todavía la integración con el MSE ni con las diferencias finitas del módulo matemático.
 
-### 5.2 Pruebas automatizadas que se incorporarán
+### 5.2 Pruebas automatizadas incorporadas
 
-Se creará `tests/test_graficas.py` con `unittest`, backend `Agg` y carpetas temporales, de modo que las pruebas no sobrescriban las figuras definitivas.
+Se creó `tests/test_graficas.py` con `unittest`, backend `Agg` y carpetas temporales, de modo que las pruebas no sobrescriban las figuras definitivas.
 
 Casos previstos:
 
@@ -133,7 +133,7 @@ Casos previstos:
 11. Ejecuciones repetidas para comprobar que `plt.get_fignums()` no crezca, incluso cuando falle `savefig`.
 12. Registro de advertencias para detectar conversiones complejas, curvas degeneradas o problemas de valores no finitos.
 
-Comando previsto desde la raíz:
+Comando general cuando `calculo_vectorial.py` esté integrado:
 
 ```powershell
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
@@ -206,3 +206,36 @@ Para Emmanuel y Aarón, el elemento principal es el contrato de datos de la secc
 6. **Revisar entrega:** comprobar PNG a 300 DPI, legibilidad e inclusión en el PDF.
 
 El módulo se considerará terminado cuando las pruebas automatizadas pasen, la integración real genere las tres figuras, la lista de revisión se complete con evidencia y el equipo pueda explicar qué representa cada elemento visual.
+
+## 9. Correcciones y ejecución del 30 de noviembre de 2026
+
+Se aplicaron las correcciones solicitadas sobre la rama `feature/carlos-graficas`:
+
+- `_evaluar_perdida` ya no copia un escalar en toda la malla. Exige que el resultado tenga exactamente la forma de la malla y rechaza también arreglos con broadcasting parcial.
+- `graficar_convergencia` rechaza tasas duplicadas después de `float(alpha)` y compara tanto `P₀` como `L(P₀)` antes de dibujar.
+- Las figuras 1 y 2 amplían sus rangos para incluir la trayectoria. La Figura 2 incluye además `punto_prueba` y el extremo visible de `u`, con un margen adicional cuando alcanza un límite.
+- Se añadió `tests/test_graficas.py`. Todas las rutas de exportación usan `tempfile.TemporaryDirectory`; el backend se fija como `Agg` antes de importar `graficas.py`.
+
+### Comando ejecutado
+
+La rama de Carlos aún no contiene el módulo matemático. Para cargar la implementación real de Emmanuel sin copiarla ni modificarla, se usó la variable de entorno prevista por la propia suite:
+
+```powershell
+$env:PYTHONDONTWRITEBYTECODE = '1'
+$env:NEURONA_CALCULO_VECTORIAL = (Resolve-Path '.\Neurona-Artifical--feature-emmanuel-modulo-matematico\calculo_vectorial.py').Path
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+```
+
+### Resultado
+
+```text
+Ran 12 tests in 1.701s
+
+OK
+```
+
+La prueba del MSE expandido evaluó `_evaluar_perdida` con una malla `9×9`, primero con 7 observaciones y después con 9. Comparó las 81 celdas de cada caso contra `perdida_mse` de Emmanuel, comprobó ambas formas y verificó separadamente que el promedio se calcula sobre las observaciones. No fue necesario cambiar la fórmula de Emmanuel.
+
+También quedaron comprobados el rechazo de escalar/broadcasting, las tasas duplicadas, las pérdidas iniciales y puntos iniciales incompatibles, la exportación PNG temporal a 300 DPI y los límites finales que contienen trayectoria, punto y extremo de `u`.
+
+No se generaron ni sobrescribieron figuras en `latex/figuras/`; los historiales cuadráticos se usan únicamente como accesorios de prueba. Las figuras definitivas siguen pendientes de la integración con datos reales.

@@ -76,3 +76,5 @@ Se ejecutaron las tres funciones con una pérdida cuadrática conocida y dos his
 
 Estas pruebas no sustituyen la integración con los datos reales de `calculo_vectorial.py` ni la revisión del PDF.
 
+Después se añadió `tests/test_graficas.py` y se corrigieron la evaluación por malla, la comparación de tasas y la ampliación de rangos. La ejecución final registró **12 pruebas aprobadas**, incluida la comparación del MSE expandido contra `perdida_mse` de Emmanuel. El comando y los detalles están en [Auditoría, pruebas e integración](carlos_plan_auditoria_graficas.md).
+

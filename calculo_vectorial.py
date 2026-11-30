@@ -85,6 +85,38 @@ def perdida_mse(x, y, w: float, b: float) -> float:
     return _calcular_mse(x_arr, y_arr, w, b)
 
 
+def perdida_mse_vectorizada(x, y, w, b) -> float | np.ndarray:
+    """Evalua el MSE en escalares o arreglos compatibles de w y b.
+
+    El promedio siempre se calcula sobre las observaciones. Para arreglos de
+    parametros, la forma del resultado es la forma comun de broadcasting de
+    w y b; cada posicion contiene el MSE de ese par (w, b).
+    """
+    x_arr, y_arr = _validar_datos(x, y)
+    try:
+        w_arr = np.asarray(w, dtype=float)
+        b_arr = np.asarray(b, dtype=float)
+    except (TypeError, ValueError) as err:
+        raise ValueError("w y b deben contener unicamente valores numericos.") from err
+
+    try:
+        w_arr, b_arr = np.broadcast_arrays(w_arr, b_arr)
+    except ValueError as err:
+        raise ValueError("w y b deben tener formas compatibles para broadcasting.") from err
+
+    if w_arr.size == 0:
+        raise ValueError("w y b no pueden estar vacios.")
+    if not np.all(np.isfinite(w_arr)) or not np.all(np.isfinite(b_arr)):
+        raise ValueError("w y b deben contener unicamente valores finitos.")
+
+    # El eje agregado separa los puntos (w, b) de las observaciones (x, y).
+    residuos = y_arr - (w_arr[..., np.newaxis] * x_arr + b_arr[..., np.newaxis])
+    perdidas = np.mean(residuos**2, axis=-1)
+    if perdidas.ndim == 0:
+        return float(perdidas)
+    return perdidas
+
+
 def derivada_parcial_w(x, y, w: float, b: float, h: float) -> float:
     """Aproxima dL/dw usando diferencias finitas centradas."""
     x_arr, y_arr = _validar_datos(x, y)

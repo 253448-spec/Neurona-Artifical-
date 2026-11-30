@@ -280,7 +280,6 @@ def graficar_curvas_nivel(
         curvas = eje.contour(
             malla_w, malla_b, malla_perdida, levels=20, cmap="viridis"
         )
-        eje.clabel(curvas, inline=True, fontsize=8, fmt="%.2g")
         eje.quiver(
             malla_gw,
             malla_gb,
@@ -332,9 +331,14 @@ def graficar_curvas_nivel(
             xlim=limites_w,
             ylim=limites_b,
         )
-        eje.set_aspect("equal", adjustable="box")
+        eje.set_aspect("auto")
         eje.grid(alpha=0.2)
-        eje.legend(loc="best", fontsize=9)
+        eje.legend(
+            loc="upper center",
+            bbox_to_anchor=(0.5, -0.13),
+            fontsize=9,
+            ncol=2,
+        )
         figura.colorbar(curvas, ax=eje, label="L(w, b)")
         return _guardar_figura(figura, ruta_salida, dpi)
     finally:

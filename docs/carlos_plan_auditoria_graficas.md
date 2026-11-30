@@ -239,3 +239,19 @@ La prueba del MSE expandido evaluó `_evaluar_perdida` con una malla `9×9`, pri
 También quedaron comprobados el rechazo de escalar/broadcasting, las tasas duplicadas, las pérdidas iniciales y puntos iniciales incompatibles, la exportación PNG temporal a 300 DPI y los límites finales que contienen trayectoria, punto y extremo de `u`.
 
 No se generaron ni sobrescribieron figuras en `latex/figuras/`; los historiales cuadráticos se usan únicamente como accesorios de prueba. Las figuras definitivas siguen pendientes de la integración con datos reales.
+
+## 10. Revisión visual de la Figura 2
+
+Se aplicaron y comprobaron tres ajustes de legibilidad:
+
+- Se eliminó `eje.clabel` porque las etiquetas numéricas se amontonaban entre curvas cercanas. La barra de color conserva la referencia de `L(w,b)`.
+- Se cambió el aspecto a `auto` para aprovechar el área disponible. Las direcciones se calculan correctamente en coordenadas de datos, aunque la percepción visual de los ángulos puede variar si las escalas de `w` y `b` son diferentes.
+- La leyenda se colocó fuera del eje, centrada debajo y en dos columnas. `bbox_inches="tight"` la incluye completa en el PNG.
+
+Se revisó el borrador `figuras/revision_curvas_sin_etiquetas.png`: no hay etiquetas amontonadas, la leyenda no tapa la gráfica y no aparece recortada. Después de los cambios se volvió a ejecutar la suite con el mismo comando documentado en la sección 9:
+
+```text
+Ran 12 tests in 1.621s
+
+OK
+```

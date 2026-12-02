@@ -68,7 +68,9 @@ Marca cada punto únicamente después de comprobarlo con una ejecución real:
 - Para la comparación de convergencia se usa un diccionario `{alpha: historial}` con al menos dos tasas y el mismo `P₀`.
 - Las rutas predeterminadas apuntan a `latex/figuras/`; otras rutas pueden usarse para borradores.
 
-Las flechas del campo gradiente se normalizan solamente para que sean legibles. Esto se indica en la leyenda y no altera los valores matemáticos. El vector `u` debe llegar ya normalizado desde el módulo matemático; su longitud también se ajusta únicamente para visualizarlo.
+Las flechas del campo gradiente se normalizan solamente para que sean legibles. La Figura 2 transforma la coordenada dibujada de `b` para equilibrar la escala visual de ambos ejes: los ticks siguen mostrando los valores originales de `b`, y el gradiente (`∂L/∂b`) y `u` se transforman de forma coherente con ese cambio de coordenadas. La leyenda y el eje lo indican; los resultados matemáticos recibidos no se modifican. `u` debe llegar unitario desde el módulo matemático.
+
+La Figura 3 añade un detalle de las primeras iteraciones cuando un historial muy corto (por ejemplo, divergencia temprana) quedaría comprimido junto a un historial mucho más largo. El gráfico principal conserva el historial completo y el detalle no vuelve a entrenar ni altera los resultados.
 
 ## 7. Prueba local del módulo
 

@@ -207,6 +207,54 @@ Para Emmanuel y Aarón, el elemento principal es el contrato de datos de la secc
 
 El módulo se considerará terminado cuando las pruebas automatizadas pasen, la integración real genere las tres figuras, la lista de revisión se complete con evidencia y el equipo pueda explicar qué representa cada elemento visual.
 
+## 11. Correcciones visuales basadas en QA (2 de diciembre de 2026)
+
+Se corrigieron los defectos reportados al revisar las imágenes del caso base:
+
+### Figura 1 — marcadores 3D
+
+- Se redujo la opacidad de la superficie para que no compita tanto con la trayectoria.
+- Se aumentó el tamaño de inicio/fin y se agregó un borde oscuro contrastante. La trayectoria y los puntos conservan sus coordenadas reales.
+
+### Figura 2 — curvas, campo y dirección
+
+- Se conservó la eliminación de `eje.clabel` para evitar etiquetas superpuestas.
+- Se aumentó la malla predeterminada a `160×160` para resolver mejor el valle estrecho del MSE.
+- Los niveles de contorno positivos se distribuyen geométricamente desde el mínimo observado hacia los valores altos; así aparecen niveles cercanos al mínimo en lugar de comenzar cientos de unidades arriba. Una pérdida casi constante produce un error explícito en vez de una gráfica vacía.
+- La barra de color muestra hasta seis niveles seleccionados con formato compacto.
+- Se dejó un margen en el dominio del campo `quiver`; las flechas ya no nacen en el mismo borde del gráfico.
+- Se usa `b_visual = escala_b * b` con una escala calculada a partir de los rangos de `w` y `b`, y `aspect="equal"`. Las marcas del eje se formatean de vuelta a unidades originales de `b`. Se transforman también el gradiente (como covector) y `u` (como dirección), conservando su perpendicularidad/dirección bajo el cambio de coordenadas. La etiqueta del eje y la leyenda advierten que la escala visual de `b` está ajustada.
+- El punto inicial se dibuja como un anillo verde hueco por encima del punto de prueba. Así permanece distinguible cuando ambos son `P₀`.
+- La leyenda continúa debajo del eje, fuera del área de datos.
+
+### Figura 3 — divergencia temprana
+
+Cuando existe un historial muy corto frente a otro de miles de iteraciones, se añade un panel de detalle de sus primeras iteraciones. El gráfico principal conserva todos los datos y la misma escala completa; el panel evita que una divergencia de, por ejemplo, 9 pasos se vea como una línea pegada a `x=0`. Las tasas e historiales no se recortan ni se reentrenan para crear el detalle.
+
+### Validación visual reproducible
+
+Se generaron vistas previas temporales usando los datos sintéticos reales de Emmanuel con `semilla=42`, `N=200`, `w_real=0.5`, `b_real=20`, `ruido=2`, `P₀=(0,0)`, `h=1e-5` y tasas `1e-5`, `2e-4` y `5e-4`. Se guardaron bajo `%LOCALAPPDATA%\Temp\opencode\auditoria_graficas_final_*`, no en `latex/figuras/` ni en Git.
+
+En esa corrida la tasa `5e-4` diverge en 9 iteraciones; las otras dos llegan al límite de comparación de 20 000 iteraciones (pérdidas finales aproximadas `79.63` y `5.80`). El detalle de la Figura 3 permite distinguir los tres comportamientos. El entrenamiento principal separado alcanza tolerancia en 93 345 iteraciones y pérdida final `3.98323522`.
+
+Suite final ejecutada después de los cambios:
+
+```powershell
+$env:PYTHONDONTWRITEBYTECODE = '1'
+$env:NEURONA_CALCULO_VECTORIAL = (Resolve-Path '.\Neurona-Artifical--feature-emmanuel-modulo-matematico\calculo_vectorial.py').Path
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+```
+
+Resultado:
+
+```text
+Ran 17 tests in 2.076s
+
+OK
+```
+
+Las pruebas usan backend `Agg` y carpetas temporales. Incluyen MSE expandido contra `perdida_mse` para mallas `9×9` con 7 y 9 observaciones, ausencia de recortes, punto inicial visible, niveles cercanos al mínimo, y creación/exportación del detalle de divergencia. No se generaron figuras definitivas; falta volver a ejecutar el `main.py` integrado y que Sarid revise las imágenes dentro del PDF.
+
 ## 9. Correcciones y ejecución del 30 de noviembre de 2026
 
 Se aplicaron las correcciones solicitadas sobre la rama `feature/carlos-graficas`:
@@ -240,18 +288,9 @@ También quedaron comprobados el rechazo de escalar/broadcasting, las tasas dupl
 
 No se generaron ni sobrescribieron figuras en `latex/figuras/`; los historiales cuadráticos se usan únicamente como accesorios de prueba. Las figuras definitivas siguen pendientes de la integración con datos reales.
 
-## 10. Revisión visual de la Figura 2
-
-Se aplicaron y comprobaron tres ajustes de legibilidad:
+## 10. Revisión visual de la Figura 2 (iteración inicial)
 
 - Se eliminó `eje.clabel` porque las etiquetas numéricas se amontonaban entre curvas cercanas. La barra de color conserva la referencia de `L(w,b)`.
-- Se cambió el aspecto a `auto` para aprovechar el área disponible. Las direcciones se calculan correctamente en coordenadas de datos, aunque la percepción visual de los ángulos puede variar si las escalas de `w` y `b` son diferentes.
-- La leyenda se colocó fuera del eje, centrada debajo y en dos columnas. `bbox_inches="tight"` la incluye completa en el PNG.
+- Se probó primero `aspect="auto"` para aprovechar el área y se movió la leyenda fuera del eje, centrada debajo y en dos columnas. `bbox_inches="tight"` la incluye completa en el PNG.
 
-Se revisó el borrador `figuras/revision_curvas_sin_etiquetas.png`: no hay etiquetas amontonadas, la leyenda no tapa la gráfica y no aparece recortada. Después de los cambios se volvió a ejecutar la suite con el mismo comando documentado en la sección 9:
-
-```text
-Ran 12 tests in 1.621s
-
-OK
-```
+La revisión posterior de QA demostró que `auto` distorsionaba visualmente los ángulos cuando los rangos de `w` y `b` diferían mucho. Esa decisión inicial se reemplazó por la transformación de escala visual descrita en la sección 11; la leyenda exterior y la eliminación de etiquetas se conservaron.

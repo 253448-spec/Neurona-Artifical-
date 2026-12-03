@@ -24,6 +24,7 @@ from PIL import Image
 from graficas import (
     _evaluar_perdida,
     _incluir_valores_en_rango,
+    _niveles_contorno,
     graficar_convergencia,
     graficar_curvas_nivel,
     graficar_superficie_3d,
@@ -169,6 +170,18 @@ class PruebasRangos(CasoConCarpetaTemporal):
             _incluir_valores_en_rango((-1.0, 1.0), [-0.5, 0.5]), (-1.0, 1.0)
         )
 
+    def test_niveles_de_contorno_se_concentran_cerca_del_minimo(self):
+        valores = np.array([[3.98, 4.0], [100.0, 12600.0]])
+        niveles = _niveles_contorno(valores)
+        self.assertTrue(np.all(np.diff(niveles) > 0))
+        self.assertGreaterEqual(niveles[0], np.min(valores))
+        self.assertLessEqual(niveles[-1], np.max(valores))
+        self.assertGreater(np.count_nonzero(niveles < 10.0), 0)
+
+    def test_rechaza_pérdida_constante_sin_contornos_utiles(self):
+        with self.assertRaisesRegex(ValueError, "casi constante"):
+            _niveles_contorno(np.full((4, 4), 2.0))
+
     def test_superficie_no_recorta_trayectoria_con_rango_estrecho(self):
         ruta = graficar_superficie_3d(
             perdida_cuadratica,
@@ -204,9 +217,34 @@ class PruebasRangos(CasoConCarpetaTemporal):
             flecha_u = flechas[-1]
             captura["w"] = eje.get_xlim()
             captura["b"] = eje.get_ylim()
+            trayectoria = next(
+                linea for linea in eje.lines if linea.get_label() == "Trayectoria"
+            )
+            punto_inicial = next(
+                artista
+                for artista in eje.collections
+                if artista.get_label() == "Punto inicial"
+            )
+            flechas_gradiente = flechas[0]
+            captura["w"] = eje.get_xlim()
+            captura["b_visual"] = eje.get_ylim()
+            captura["escala_b"] = float(trayectoria.get_ydata()[0] / self.historial[0, 1])
             captura["extremo_u"] = (
                 float(flecha_u.X[0] + flecha_u.U[0]),
                 float(flecha_u.Y[0] + flecha_u.V[0]),
+            )
+            captura["origenes_gradiente"] = (flechas_gradiente.X, flechas_gradiente.Y)
+            captura["extremos_gradiente"] = (
+                flechas_gradiente.X + flechas_gradiente.U,
+                flechas_gradiente.Y + flechas_gradiente.V,
+            )
+            captura["aspecto"] = eje.get_aspect()
+            captura["punto_inicial_edge"] = np.asarray(
+                punto_inicial.get_edgecolors()
+            )[0, :3]
+            captura["punto_inicial_y"] = np.asarray(punto_inicial.get_offsets())[0, 1]
+            captura["ticks_b"] = eje.yaxis.get_major_formatter().format_data(
+                captura["punto_inicial_y"]
             )
             return Path(ruta_salida)
 
@@ -225,11 +263,31 @@ class PruebasRangos(CasoConCarpetaTemporal):
             )
 
         valores_w = [*self.historial[:, 0], 4.0, captura["extremo_u"][0]]
-        valores_b = [*self.historial[:, 1], -4.0, captura["extremo_u"][1]]
+        valores_b_visual = [
+            *(self.historial[:, 1] * captura["escala_b"]),
+            -4.0 * captura["escala_b"],
+            captura["extremo_u"][1],
+        ]
         self.assertLessEqual(captura["w"][0], min(valores_w))
         self.assertGreaterEqual(captura["w"][1], max(valores_w))
-        self.assertLessEqual(captura["b"][0], min(valores_b))
-        self.assertGreaterEqual(captura["b"][1], max(valores_b))
+        self.assertLessEqual(captura["b_visual"][0], min(valores_b_visual))
+        self.assertGreaterEqual(captura["b_visual"][1], max(valores_b_visual))
+        self.assertEqual(captura["aspecto"], 1.0)
+        self.assertGreater(captura["punto_inicial_edge"][1], 0.5)
+        self.assertLess(captura["punto_inicial_edge"][0], 0.2)
+        self.assertLess(captura["punto_inicial_edge"][2], 0.4)
+        self.assertAlmostEqual(float(captura["ticks_b"]), self.historial[0, 1])
+
+        x_origen, y_origen = captura["origenes_gradiente"]
+        x_fin, y_fin = captura["extremos_gradiente"]
+        self.assertTrue(np.all(x_origen > captura["w"][0]))
+        self.assertTrue(np.all(x_origen < captura["w"][1]))
+        self.assertTrue(np.all(y_origen > captura["b_visual"][0]))
+        self.assertTrue(np.all(y_origen < captura["b_visual"][1]))
+        self.assertTrue(np.all(x_fin >= captura["w"][0]))
+        self.assertTrue(np.all(x_fin <= captura["w"][1]))
+        self.assertTrue(np.all(y_fin >= captura["b_visual"][0]))
+        self.assertTrue(np.all(y_fin <= captura["b_visual"][1]))
 
 
 class PruebasConvergencia(CasoConCarpetaTemporal):
@@ -259,6 +317,45 @@ class PruebasConvergencia(CasoConCarpetaTemporal):
                 {0.1: self.historial, 0.2: otro},
                 ruta_salida=self.salida / "puntos.png",
             )
+
+    def test_crea_detalle_cuando_un_historial_corto_queda_comprimido(self):
+        historial_corto = self.historial[:10].copy()
+        historial_largo = np.tile(self.historial[0], (1000, 1))
+        captura = {}
+
+        def capturar_figura(figura, ruta_salida, dpi):
+            eje_principal = figura.axes[0]
+            captura["cantidad_detalles"] = len(eje_principal.child_axes)
+            captura["xlim_detalle"] = eje_principal.child_axes[0].get_xlim()
+            return Path(ruta_salida)
+
+        with patch("graficas._guardar_figura", side_effect=capturar_figura):
+            graficar_convergencia(
+                {0.1: historial_largo, 0.2: historial_corto},
+                ruta_salida=self.salida / "detalle.png",
+            )
+
+        self.assertEqual(captura["cantidad_detalles"], 1)
+        self.assertEqual(captura["xlim_detalle"], (0.0, 9.0))
+        self.assertEqual(plt.get_fignums(), [])
+
+    def test_escala_logaritmica_debe_ser_booleano(self):
+        with self.assertRaisesRegex(ValueError, "debe ser un booleano"):
+            graficar_convergencia(
+                {0.1: self.historial, 0.2: self.historial.copy()},
+                ruta_salida=self.salida / "tipo.png",
+                escala_logaritmica="False",
+            )
+
+    def test_exporta_png_con_detalle_de_divergencia_temprana(self):
+        historial_corto = self.historial[:10].copy()
+        historial_largo = np.tile(self.historial[0], (1000, 1))
+        ruta = graficar_convergencia(
+            {0.1: historial_largo, 0.2: historial_corto},
+            ruta_salida=self.salida / "convergencia_detalle.png",
+        )
+        self.comprobar_png_300_dpi(ruta)
+        self.assertEqual(plt.get_fignums(), [])
 
     def test_exporta_comparacion_valida_en_carpeta_temporal(self):
         ruta = graficar_convergencia(

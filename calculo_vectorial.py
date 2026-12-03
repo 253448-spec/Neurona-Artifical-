@@ -9,6 +9,41 @@ del gradiente.
 import numpy as np
 
 
+def _es_numero_real_finito(valor, nombre: str) -> float:
+    """Convierte un escalar real finito y rechaza bool/strings/arrays ambiguos."""
+    if isinstance(valor, (bool, np.bool_)):
+        raise ValueError(f"{nombre} debe ser un numero real, no un booleano.")
+    try:
+        arreglo = np.asarray(valor)
+    except (TypeError, ValueError) as err:
+        raise ValueError(f"{nombre} debe ser un numero real finito.") from err
+    if arreglo.ndim != 0 or np.issubdtype(arreglo.dtype, np.complexfloating):
+        raise ValueError(f"{nombre} debe ser un numero real finito.")
+    try:
+        numero = float(arreglo)
+    except (TypeError, ValueError, OverflowError) as err:
+        raise ValueError(f"{nombre} debe ser un numero real finito.") from err
+    if not np.isfinite(numero):
+        raise ValueError(f"{nombre} debe ser un numero real finito.")
+    return numero
+
+
+def _validar_paso_representable(w: float, b: float, h: float) -> None:
+    """Evita que h se pierda al perturbar w o b por redondeo binario."""
+    h_numero = _es_numero_real_finito(h, "h")
+    if h_numero <= 0:
+        raise ValueError("h debe ser un valor finito mayor que cero.")
+
+    epsilon = np.finfo(float).eps
+    escala = max(1.0, abs(float(w)), abs(float(b)))
+    minimo_representable = epsilon * escala
+    if h_numero <= minimo_representable:
+        raise ValueError(
+            "h es demasiado pequeno para representar perturbaciones distintas de w y b; "
+            "aumenta h a un valor moderado como 1e-5 o 1e-6."
+        )
+
+
 def _validar_datos(x, y):
     """Valida y convierte x e y a arreglos unidimensionales de NumPy."""
     try:
@@ -39,16 +74,23 @@ def generar_datos(
     x_max: float = 100.0,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Genera datos sinteticos para la relacion lineal y = w*x + b con ruido."""
-    if type(n) is not int or n <= 0:
+    if isinstance(n, (bool, np.bool_)) or not isinstance(n, (int, np.integer)) or n <= 0:
         raise ValueError("n debe ser un entero positivo.")
-    if type(semilla) is not int or semilla < 0:
+    if isinstance(semilla, (bool, np.bool_)) or not isinstance(semilla, (int, np.integer)) or semilla < 0:
         raise ValueError("semilla debe ser un entero no negativo.")
-    if not np.isfinite(ruido) or ruido < 0:
+
+    ruido = _es_numero_real_finito(ruido, "ruido")
+    x_min = _es_numero_real_finito(x_min, "x_min")
+    x_max = _es_numero_real_finito(x_max, "x_max")
+    w_real = _es_numero_real_finito(w_real, "w_real")
+    b_real = _es_numero_real_finito(b_real, "b_real")
+
+    n = int(n)
+    semilla = int(semilla)
+    if ruido < 0:
         raise ValueError("ruido debe ser un valor finito no negativo.")
-    if not np.isfinite(x_min) or not np.isfinite(x_max) or x_max <= x_min:
+    if x_max <= x_min:
         raise ValueError("El rango de x debe ser finito y cumplir x_max > x_min.")
-    if not np.isfinite(w_real) or not np.isfinite(b_real):
-        raise ValueError("w y b deben ser valores finitos.")
 
     # Generador local para mantener la reproducibilidad sin alterar el estado global
     rng = np.random.default_rng(semilla)
@@ -60,8 +102,8 @@ def generar_datos(
 
 def predecir(x, w: float, b: float) -> np.ndarray:
     """Calcula la prediccion del modelo lineal: y_hat = w*x + b."""
-    if not np.isfinite(w) or not np.isfinite(b):
-        raise ValueError("w y b deben ser valores finitos.")
+    w = _es_numero_real_finito(w, "w")
+    b = _es_numero_real_finito(b, "b")
     try:
         x_arr = np.asarray(x, dtype=float)
     except (TypeError, ValueError) as err:
@@ -80,8 +122,8 @@ def _calcular_mse(x_arr: np.ndarray, y_arr: np.ndarray, w: float, b: float) -> f
 def perdida_mse(x, y, w: float, b: float) -> float:
     """Calcula el Error Cuadratico Medio (MSE) de la neurona lineal."""
     x_arr, y_arr = _validar_datos(x, y)
-    if not np.isfinite(w) or not np.isfinite(b):
-        raise ValueError("w y b deben ser valores finitos.")
+    w = _es_numero_real_finito(w, "w")
+    b = _es_numero_real_finito(b, "b")
     return _calcular_mse(x_arr, y_arr, w, b)
 
 
@@ -120,10 +162,12 @@ def perdida_mse_vectorizada(x, y, w, b) -> float | np.ndarray:
 def derivada_parcial_w(x, y, w: float, b: float, h: float) -> float:
     """Aproxima dL/dw usando diferencias finitas centradas."""
     x_arr, y_arr = _validar_datos(x, y)
-    if not np.isfinite(w) or not np.isfinite(b):
-        raise ValueError("w y b deben ser valores finitos.")
-    if not np.isfinite(h) or h <= 0:
+    w = _es_numero_real_finito(w, "w")
+    b = _es_numero_real_finito(b, "b")
+    h = _es_numero_real_finito(h, "h")
+    if h <= 0:
         raise ValueError("h debe ser un valor finito mayor que cero.")
+    _validar_paso_representable(w, b, h)
 
     # Formula centrada: [L(w+h, b) - L(w-h, b)] / (2h)
     l_mas = _calcular_mse(x_arr, y_arr, w + h, b)
@@ -134,10 +178,12 @@ def derivada_parcial_w(x, y, w: float, b: float, h: float) -> float:
 def derivada_parcial_b(x, y, w: float, b: float, h: float) -> float:
     """Aproxima dL/db usando diferencias finitas centradas."""
     x_arr, y_arr = _validar_datos(x, y)
-    if not np.isfinite(w) or not np.isfinite(b):
-        raise ValueError("w y b deben ser valores finitos.")
-    if not np.isfinite(h) or h <= 0:
+    w = _es_numero_real_finito(w, "w")
+    b = _es_numero_real_finito(b, "b")
+    h = _es_numero_real_finito(h, "h")
+    if h <= 0:
         raise ValueError("h debe ser un valor finito mayor que cero.")
+    _validar_paso_representable(w, b, h)
 
     # Formula centrada: [L(w, b+h) - L(w, b-h)] / (2h)
     l_mas = _calcular_mse(x_arr, y_arr, w, b + h)
@@ -148,10 +194,12 @@ def derivada_parcial_b(x, y, w: float, b: float, h: float) -> float:
 def gradiente(x, y, w: float, b: float, h: float) -> np.ndarray:
     """Calcula el vector gradiente numerico: grad L = [dL/dw, dL/db]."""
     x_arr, y_arr = _validar_datos(x, y)
-    if not np.isfinite(w) or not np.isfinite(b):
-        raise ValueError("w y b deben ser valores finitos.")
-    if not np.isfinite(h) or h <= 0:
+    w = _es_numero_real_finito(w, "w")
+    b = _es_numero_real_finito(b, "b")
+    h = _es_numero_real_finito(h, "h")
+    if h <= 0:
         raise ValueError("h debe ser un valor finito mayor que cero.")
+    _validar_paso_representable(w, b, h)
 
     # Evaluacion con diferencias finitas centradas
     dw = (_calcular_mse(x_arr, y_arr, w + h, b) - _calcular_mse(x_arr, y_arr, w - h, b)) / (2.0 * h)
@@ -162,8 +210,8 @@ def gradiente(x, y, w: float, b: float, h: float) -> np.ndarray:
 def gradiente_analitico(x, y, w: float, b: float) -> np.ndarray:
     """Calcula el gradiente exacto usando las formulas analiticas del MSE."""
     x_arr, y_arr = _validar_datos(x, y)
-    if not np.isfinite(w) or not np.isfinite(b):
-        raise ValueError("w y b deben ser valores finitos.")
+    w = _es_numero_real_finito(w, "w")
+    b = _es_numero_real_finito(b, "b")
 
     residuos = y_arr - (w * x_arr + b)
     n = x_arr.size
@@ -173,7 +221,7 @@ def gradiente_analitico(x, y, w: float, b: float) -> np.ndarray:
 
 
 def normalizar_direccion(v) -> np.ndarray:
-    """Normaliza un vector de direccion v = (v_w, v_b) y rechaza el vector nulo."""
+    """Normaliza un vector de direccion v = (v_w, v_b) sin overflow ni underflow."""
     try:
         vec = np.asarray(v, dtype=float)
     except (TypeError, ValueError) as err:
@@ -181,18 +229,29 @@ def normalizar_direccion(v) -> np.ndarray:
 
     if vec.ndim != 1 or vec.size != 2:
         raise ValueError("v debe ser un vector de dos componentes (v_w, v_b).")
+    if np.issubdtype(vec.dtype, np.complexfloating):
+        raise ValueError("v no puede contener componentes complejas.")
     if not np.all(np.isfinite(vec)):
         raise ValueError("v no puede contener valores NaN o infinitos.")
 
-    norma = float(np.linalg.norm(vec))
-    if norma == 0.0:
+    escala = float(np.max(np.abs(vec)))
+    if escala == 0.0:
         raise ValueError("v no puede ser el vector (0, 0) porque no se puede normalizar.")
 
-    return vec / norma
+    # Escalar primero evita la suma de cuadrados desbordada o subdesbordada.
+    vec_escalado = vec / escala
+    norma_escalada = float(np.sqrt(np.dot(vec_escalado, vec_escalado)))
+    if norma_escalada == 0.0 or not np.isfinite(norma_escalada):
+        raise ValueError("No fue posible calcular una norma finita para v.")
+
+    return vec_escalado / norma_escalada
 
 
 def derivada_direccional(x, y, w: float, b: float, h: float, v) -> dict[str, object]:
     """Calcula la derivada direccional D_u L = grad L . u."""
+    w = _es_numero_real_finito(w, "w")
+    b = _es_numero_real_finito(b, "b")
+    h = _es_numero_real_finito(h, "h")
     u = normalizar_direccion(v)
     grad = gradiente(x, y, w, b, h)
     derivada = float(np.dot(grad, u))
@@ -200,7 +259,7 @@ def derivada_direccional(x, y, w: float, b: float, h: float, v) -> dict[str, obj
         "u": u,
         "gradiente": grad,
         "derivada": derivada,
-        "norma_gradiente": float(np.linalg.norm(grad)),
+        "norma_gradiente": float(np.hypot(grad[0], grad[1])),
     }
 
 
@@ -222,8 +281,11 @@ def comprobar_teorema(
     if not np.isfinite(tolerancia) or tolerancia < 0:
         raise ValueError("tolerancia debe ser un valor finito no negativo.")
 
+    w = _es_numero_real_finito(w, "w")
+    b = _es_numero_real_finito(b, "b")
+    h = _es_numero_real_finito(h, "h")
     grad = gradiente(x, y, w, b, h)
-    norma = float(np.linalg.norm(grad))
+    norma = float(np.hypot(grad[0], grad[1]))
     rng = np.random.default_rng(semilla)
 
     casos = []
@@ -268,18 +330,26 @@ def descenso_gradiente(
 ) -> dict[str, object]:
     """Entrena la neurona ajustando w y b mediante descenso del gradiente."""
     x_arr, y_arr = _validar_datos(x, y)
-    if not np.isfinite(w_inicial) or not np.isfinite(b_inicial):
-        raise ValueError("w y b deben ser valores finitos.")
-    if not np.isfinite(alpha) or alpha <= 0:
+    w_inicial = _es_numero_real_finito(w_inicial, "w_inicial")
+    b_inicial = _es_numero_real_finito(b_inicial, "b_inicial")
+    alpha = _es_numero_real_finito(alpha, "alpha")
+    h = _es_numero_real_finito(h, "h")
+    tolerancia = _es_numero_real_finito(tolerancia, "tolerancia")
+    factor_divergencia = _es_numero_real_finito(factor_divergencia, "factor_divergencia")
+
+    if alpha <= 0:
         raise ValueError("alpha debe ser un valor finito mayor que cero.")
-    if not np.isfinite(h) or h <= 0:
+    if h <= 0:
         raise ValueError("h debe ser un valor finito mayor que cero.")
-    if not np.isfinite(tolerancia) or tolerancia <= 0:
+    if tolerancia <= 0:
         raise ValueError("tolerancia debe ser un valor finito mayor que cero.")
-    if type(max_iter) is not int or max_iter <= 0:
+    if isinstance(max_iter, (bool, np.bool_)) or not isinstance(max_iter, (int, np.integer)) or max_iter <= 0:
         raise ValueError("max_iter debe ser un entero positivo.")
-    if not np.isfinite(factor_divergencia) or factor_divergencia <= 1:
+    if factor_divergencia <= 1:
         raise ValueError("factor_divergencia debe ser un valor finito mayor que uno.")
+
+    max_iter = int(max_iter)
+    _validar_paso_representable(w_inicial, b_inicial, h)
 
     w = float(w_inicial)
     b = float(b_inicial)
@@ -301,7 +371,7 @@ def descenso_gradiente(
         # Gradiente en el punto actual con diferencias finitas centradas
         dw = (_calcular_mse(x_arr, y_arr, w + h, b) - _calcular_mse(x_arr, y_arr, w - h, b)) / (2.0 * h)
         db = (_calcular_mse(x_arr, y_arr, w, b + h) - _calcular_mse(x_arr, y_arr, w, b - h)) / (2.0 * h)
-        norma_grad = float(np.sqrt(dw**2 + db**2))
+        norma_grad = float(np.hypot(dw, db))
 
         # Criterio de convergencia: ||grad L|| < tolerancia
         if norma_grad < tolerancia:
@@ -310,18 +380,29 @@ def descenso_gradiente(
             break
 
         # Paso de actualizacion: P_{k+1} = P_k - alpha * grad L
-        w = w - alpha * dw
-        b = b - alpha * db
-        iteraciones += 1
+        candidato_w = w - alpha * dw
+        candidato_b = b - alpha * db
 
+        if not np.isfinite(candidato_w) or not np.isfinite(candidato_b):
+            divergio = True
+            motivo_paro = "divergencia"
+            break
+
+        perdida_actual = _calcular_mse(x_arr, y_arr, candidato_w, candidato_b)
+        if not np.isfinite(perdida_actual):
+            divergio = True
+            motivo_paro = "divergencia"
+            break
+
+        w = float(candidato_w)
+        b = float(candidato_b)
+        iteraciones += 1
         historial_w.append(w)
         historial_b.append(b)
-
-        perdida_actual = _calcular_mse(x_arr, y_arr, w, b)
         historial_perdida.append(perdida_actual)
 
         # Criterio de divergencia
-        if not np.isfinite(perdida_actual) or perdida_actual > umbral_divergencia:
+        if perdida_actual > umbral_divergencia:
             divergio = True
             motivo_paro = "divergencia"
             break
@@ -363,18 +444,26 @@ def comparar_tasas(
     if not isinstance(alphas, (list, tuple)) or len(alphas) == 0:
         raise ValueError("alphas debe ser una lista no vacia de tasas.")
 
+    tasas = set()
     resultados = {}
     for alpha in alphas:
+        alpha_numero = _es_numero_real_finito(alpha, "alpha")
+        if alpha_numero <= 0:
+            raise ValueError("Todas las tasas alpha deben ser mayores que cero.")
+        if alpha_numero in tasas:
+            raise ValueError("alphas contiene tasas equivalentes o duplicadas.")
+        tasas.add(alpha_numero)
+
         res = descenso_gradiente(
             x=x,
             y=y,
             w_inicial=w_inicial,
             b_inicial=b_inicial,
-            alpha=alpha,
+            alpha=alpha_numero,
             h=h,
             tolerancia=tolerancia,
             max_iter=max_iter,
             factor_divergencia=factor_divergencia,
         )
-        resultados[str(alpha)] = res
+        resultados[str(alpha_numero)] = res
     return resultados

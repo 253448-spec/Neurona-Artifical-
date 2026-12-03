@@ -82,6 +82,12 @@ class PerdidaMSETests(CasoBaseTestCase):
                 with self.assertRaises(ValueError):
                     cv.perdida_mse(x, y, 2.0, 1.0)
 
+    def test_rechaza_booleanos_y_tipos_no_numericos(self):
+        for w, b in ((True, False), (False, True), ("texto", 1.0), (1.0, "texto")):
+            with self.subTest(w=w, b=b):
+                with self.assertRaises(ValueError):
+                    cv.perdida_mse(self.x, self.y, w, b)
+
     def test_rechaza_parametros_no_finitos(self):
         for valor in (np.nan, np.inf, -np.inf):
             with self.subTest(w=valor):
@@ -170,6 +176,12 @@ class GradienteTests(CasoBaseTestCase):
                 analitico = cv.gradiente_analitico(self.x, self.y, w, b)
                 np.testing.assert_allclose(numerico, analitico, rtol=1e-8, atol=1e-8)
 
+    def test_h_extrema_es_rechazada_en_punto_base(self):
+        for h in (1e-16, 1e-18):
+            with self.subTest(h=h):
+                with self.assertRaisesRegex(ValueError, "demasiado pequeno"):
+                    cv.gradiente(self.x, self.y, 1.0, 10.0, h)
+
     def test_h_invalida_es_rechazada(self):
         funciones = (cv.derivada_parcial_w, cv.derivada_parcial_b, cv.gradiente)
         for funcion in funciones:
@@ -193,6 +205,14 @@ class DireccionTests(CasoBaseTestCase):
         self.assertAlmostEqual(
             resultado["norma_gradiente"], float(np.linalg.norm(gradiente)), places=14
         )
+
+    def test_normalizacion_es_estable_para_magnitudes_extremas(self):
+        u_grande = cv.normalizar_direccion([1e308, 1e308])
+        np.testing.assert_allclose(u_grande, [np.sqrt(0.5), np.sqrt(0.5)], rtol=0.0, atol=1e-15)
+        u_pequena = cv.normalizar_direccion([1e-300, 1e-300])
+        np.testing.assert_allclose(u_pequena, [np.sqrt(0.5), np.sqrt(0.5)], rtol=0.0, atol=1e-15)
+        self.assertAlmostEqual(float(np.linalg.norm(u_grande)), 1.0, places=15)
+        self.assertAlmostEqual(float(np.linalg.norm(u_pequena)), 1.0, places=15)
 
     def test_direcciones_invalidas_son_rechazadas(self):
         casos = (
@@ -338,6 +358,22 @@ class DescensoGradienteTests(CasoBaseTestCase):
             self.assertEqual(resultado["w_hist"][0], 0.0)
             self.assertEqual(resultado["b_hist"][0], 0.0)
             self.assertEqual(resultado["perdida_hist"][0], 21.0)
+
+    def test_comparar_tasas_rechaza_duplicadas_y_booleanos(self):
+        with self.assertRaisesRegex(ValueError, "duplicadas"):
+            cv.comparar_tasas(self.x, self.y, 0.0, 0.0, [0.0002, 2e-4], 1e-5, 1e-8, 10)
+        with self.assertRaises(ValueError):
+            cv.comparar_tasas(self.x, self.y, 0.0, 0.0, [True, 0.1], 1e-5, 1e-8, 10)
+
+    def test_tasa_extrema_no_agrega_candidato_no_finito_al_historial(self):
+        resultado = cv.descenso_gradiente(
+            self.x, self.y, 0.0, 0.0, 1e150, 1e-5, 1e-8, 100
+        )
+        self.assertTrue(resultado["divergio"])
+        self.assertEqual(resultado["motivo_paro"], "divergencia")
+        self.assertTrue(np.all(np.isfinite(resultado["w_hist"])))
+        self.assertTrue(np.all(np.isfinite(resultado["b_hist"])))
+        self.assertTrue(np.all(np.isfinite(resultado["perdida_hist"])))
 
     def test_comparar_tasas_rechaza_una_coleccion_vacia(self):
         with self.assertRaises(ValueError):

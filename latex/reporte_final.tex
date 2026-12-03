@@ -46,7 +46,7 @@ El objetivo principal no fue únicamente ajustar una recta, sino demostrar cómo
 
 \subsection{Pérdida MSE}
 
-El error cuadrático medio se define como
+El error cuadrático medio se define como~\cite{stewart2016calculo,larson2016calculo}
 \[
 L(w,b)=\frac{1}{n}\sum_{i=1}^{n}\left(y_i-(wx_i+b)\right)^2.
 \]
@@ -64,7 +64,7 @@ Sus derivadas analíticas son
 
 \subsection{Diferencias finitas centradas}
 
-Las derivadas parciales pueden aproximarse con
+Las derivadas parciales pueden aproximarse numéricamente mediante diferencias finitas centradas~\cite{burden2016analisis}:
 \[
 \frac{\partial L}{\partial w}(w,b)
 \approx\frac{L(w+h,b)-L(w-h,b)}{2h},
@@ -77,7 +77,7 @@ donde $h>0$. El parámetro $h$ no es igual al tamaño del paso de entrenamiento.
 
 \subsection{Gradiente y derivada direccional}
 
-El vector gradiente reúne las derivadas parciales:
+El vector gradiente reúne las derivadas parciales~\cite{stewart2016calculo}:
 \[
 \nabla L(w,b)=\left(\frac{\partial L}{\partial w},\frac{\partial L}{\partial b}\right).
 \]
@@ -113,8 +113,8 @@ Los parámetros fueron:
 Parámetro & Valor \\
 \midrule
 Número de datos $n$ & $200$ \\
-Pendiente real $w_{real}$ & $0.5$ \\
-Sesgo real $b_{real}$ & $20.0$ \\
+Pendiente real $w_{\text{real}}$ & $0.5$ \\
+Sesgo real $b_{\text{real}}$ & $20.0$ \\
 Ruido & $2.0$ \\
 Semilla & $42$ \\
 Punto inicial $P_0$ & $(0,0)$ \\
@@ -122,7 +122,7 @@ Dirección $v$ & $(1,1)$ \\
 Tasa de aprendizaje $\alpha$ & $0.0002$ \\
 Paso finito $h$ & $10^{-5}$ \\
 Tolerancia & $10^{-3}$ \\
-Máximo de iteraciones & $200000$ \\
+Máximo de iteraciones & $200\,000$ \\
 \bottomrule
 \end{tabular}
 \caption{Parámetros del caso base.}
@@ -214,14 +214,14 @@ En $P_0=(0,0)$, los valores analíticos fueron
 \toprule
 $h$ & $\partial L/\partial w$ numérica & Error rel. $w$ & $\partial L/\partial b$ numérica & Error rel. $b$ & Observación \\
 \midrule
-$10^0$ & $-5231.7140776509$ & $0.000e+00\%$ & $-89.4525743122$ & $6.355e-14\%$ & Estable \\
-$10^{-2}$ & $-5231.7140776509$ & $4.694e-13\%$ & $-89.4525743123$ & $1.315e-11\%$ & Alta precisión \\
-$10^{-4}$ & $-5231.7140776518$ & $1.648e-11\%$ & $-89.4525743161$ & $4.258e-09\%$ & Alta precisión \\
-$10^{-6}$ & $-5231.7140778086$ & $3.015e-09\%$ & $-89.4525744570$ & $1.619e-07\%$ & Inicio de redondeo \\
-$10^{-8}$ & $-5231.7140671221$ & $2.012e-07\%$ & $-89.4525783224$ & $4.483e-06\%$ & Cancelación creciente \\
-$10^{-10}$ & $-5231.7136578495$ & $8.024e-06\%$ & $-89.4533513929$ & $8.687e-04\%$ & Pérdida de dígitos \\
-$10^{-12}$ & $-5231.8682719488$ & $2.947e-03\%$ & $-89.5852281246$ & $1.483e-01\%$ & Ruido notable \\
-$10^{-14}$ & $-5252.3319027387$ & $3.941e-01\%$ & $-68.2121026330$ & $23.74\%$ & Cancelación severa \\
+$10^0$ & $-5231.7140776509$ & $0.000\times 10^{0}\%$ & $-89.4525743122$ & $6.355\times 10^{-14}\%$ & Estable \\
+$10^{-2}$ & $-5231.7140776509$ & $4.694\times 10^{-13}\%$ & $-89.4525743123$ & $1.315\times 10^{-11}\%$ & Alta precisión \\
+$10^{-4}$ & $-5231.7140776518$ & $1.648\times 10^{-11}\%$ & $-89.4525743161$ & $4.258\times 10^{-9}\%$ & Alta precisión \\
+$10^{-6}$ & $-5231.7140778086$ & $3.015\times 10^{-9}\%$ & $-89.4525744570$ & $1.619\times 10^{-7}\%$ & Inicio de redondeo \\
+$10^{-8}$ & $-5231.7140671221$ & $2.012\times 10^{-7}\%$ & $-89.4525783224$ & $4.483\times 10^{-6}\%$ & Cancelación creciente \\
+$10^{-10}$ & $-5231.7136578495$ & $8.024\times 10^{-6}\%$ & $-89.4533513929$ & $8.687\times 10^{-4}\%$ & Pérdida de dígitos \\
+$10^{-12}$ & $-5231.8682719488$ & $2.947\times 10^{-3}\%$ & $-89.5852281246$ & $1.483\times 10^{-1}\%$ & Ruido notable \\
+$10^{-14}$ & $-5252.3319027387$ & $3.941\times 10^{-1}\%$ & $-68.2121026330$ & $23.74\%$ & Cancelación severa \\
 $10^{-16}$ & $-6821.2102632970$ & $30.38\%$ & $0.0000000000$ & $100.00\%$ & Colapso parcial \\
 $10^{-18}$ & $0.0000000000$ & $100.00\%$ & $0.0000000000$ & $100.00\%$ & Colapso numérico \\
 \bottomrule
@@ -229,11 +229,11 @@ $10^{-18}$ & $0.0000000000$ & $100.00\%$ & $0.0000000000$ & $100.00\%$ & Colapso
 \caption{Sensibilidad de las derivadas numéricas al variar $h$.}
 \end{table}
 
-El MSE es una función cuadrática en $w$ y $b$; por ello el método de diferencia centrada no tiene error de truncamiento dominante en el desarrollo teórico, aunque sí aparece cancelación por redondeo cuando $h$ es extremadamente pequeño.
+El MSE es una función cuadrática en $w$ y $b$; por ello el método de diferencia centrada no tiene error de truncamiento dominante en el desarrollo teórico, aunque sí aparece cancelación por redondeo cuando $h$ es extremadamente pequeño~\cite{burden2016analisis}.
 
 \section{Arquitectura del software}
 
-La responsabilidad se dividió en tres módulos:
+La responsabilidad se dividió en tres módulos desarrollados con NumPy~\cite{numpy2026} y Matplotlib~\cite{matplotlib2026}:
 \begin{itemize}
 \item \texttt{main.py}: configura parámetros, valida entradas, coordina ejecución y presenta resultados.
 \item \texttt{calculo\_vectorial.py}: genera datos, calcula pérdida, gradientes, derivada direccional y descenso.
@@ -249,7 +249,7 @@ Las pruebas unitarias verificaron MSE, gradientes, derivada direccional, casos l
 
 \section{Resultados y figuras}
 
-Después de `93345` iteraciones, el caso base produjo
+Después de $93\,345$ iteraciones, el caso base produjo
 \[
 w=0.5132,\qquad b=19.3796,
 \]
@@ -304,7 +304,7 @@ $5\times10^{-4}$ & $9$ & $4.029\times10^9$ & Divergencia \\
 \caption{Comparación de tasas de aprendizaje.}
 \end{table}
 
-La gráfica usa escala logarítmica porque una divergencia de aproximadamente $4.0\times10^9$ aplasta las curvas pequeñas si se usa escala lineal. La tasa `2e-4` sí alcanza convergencia en el entrenamiento completo de `93345` iteraciones.
+La gráfica usa escala logarítmica porque una divergencia de aproximadamente $4.0\times10^9$ aplasta las curvas pequeñas si se usa escala lineal. La tasa $2\times 10^{-4}$ sí alcanza convergencia en el entrenamiento completo de $93\,345$ iteraciones.
 
 \section{Conclusiones}
 
@@ -314,6 +314,7 @@ Las diferencias finitas coincidieron con las derivadas analíticas para valores 
 
 La tasa de aprendizaje es crítica: una tasa pequeña necesita más iteraciones, una adecuada ofrece convergencia estable y una demasiado grande genera divergencia. El proyecto mostró de manera integrada los conceptos de gradiente, derivada direccional, optimización y visualización matemática.
 
+\nocite{*}
 \bibliographystyle{plain}
 \bibliography{bibliografia}
 \end{document}

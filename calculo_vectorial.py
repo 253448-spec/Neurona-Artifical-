@@ -222,8 +222,13 @@ def gradiente_analitico(x, y, w: float, b: float) -> np.ndarray:
 
 def normalizar_direccion(v) -> np.ndarray:
     """Normaliza un vector de direccion v = (v_w, v_b) sin overflow ni underflow."""
+    if isinstance(v, (list, tuple)) and any(isinstance(c, (bool, np.bool_)) for c in v):
+        raise ValueError("v debe contener numeros reales, no booleanos.")
     try:
-        vec = np.asarray(v, dtype=float)
+        arr_raw = np.asarray(v)
+        if np.issubdtype(arr_raw.dtype, np.bool_) or np.issubdtype(arr_raw.dtype, np.complexfloating):
+            raise ValueError("v debe contener unicamente numeros reales.")
+        vec = np.asarray(arr_raw, dtype=float)
     except (TypeError, ValueError) as err:
         raise ValueError("v debe contener unicamente valores numericos.") from err
 
@@ -274,12 +279,16 @@ def comprobar_teorema(
     tolerancia: float = 1e-8,
 ) -> dict[str, object]:
     """Comprueba el teorema: -||grad L|| <= D_u L <= ||grad L|| en direcciones aleatorias."""
-    if type(cantidad) is not int or cantidad <= 0:
+    if isinstance(cantidad, (bool, np.bool_)) or not isinstance(cantidad, (int, np.integer)) or cantidad <= 0:
         raise ValueError("cantidad debe ser un entero positivo.")
-    if type(semilla) is not int or semilla < 0:
+    if isinstance(semilla, (bool, np.bool_)) or not isinstance(semilla, (int, np.integer)) or semilla < 0:
         raise ValueError("semilla debe ser un entero no negativo.")
-    if not np.isfinite(tolerancia) or tolerancia < 0:
+    tolerancia = _es_numero_real_finito(tolerancia, "tolerancia")
+    if tolerancia < 0:
         raise ValueError("tolerancia debe ser un valor finito no negativo.")
+
+    cantidad = int(cantidad)
+    semilla = int(semilla)
 
     w = _es_numero_real_finito(w, "w")
     b = _es_numero_real_finito(b, "b")

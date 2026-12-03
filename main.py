@@ -69,26 +69,30 @@ MOTIVOS_PARO = {
 
 
 def _es_finito(valor):
-    return isinstance(valor, (int, float, np.floating)) and np.isfinite(valor)
+    if isinstance(valor, (bool, np.bool_)):
+        return False
+    return isinstance(valor, (int, float, np.integer, np.floating)) and bool(
+        np.isfinite(valor)
+    )
 
 
 def validar_parametros():
     """Valida los parametros antes de entrenar, con mensajes claros."""
     if not _es_finito(W_REAL) or not _es_finito(B_REAL):
         raise ValueError("W_REAL y B_REAL deben ser valores finitos.")
-    if not isinstance(N_DATOS, int) or isinstance(N_DATOS, bool) or N_DATOS <= 0:
+    if isinstance(N_DATOS, (bool, np.bool_)) or not isinstance(N_DATOS, (int, np.integer)) or N_DATOS <= 0:
         raise ValueError("N_DATOS debe ser un entero positivo.")
-    if not isinstance(SEMILLA, int) or isinstance(SEMILLA, bool) or SEMILLA < 0:
+    if isinstance(SEMILLA, (bool, np.bool_)) or not isinstance(SEMILLA, (int, np.integer)) or SEMILLA < 0:
         raise ValueError("SEMILLA debe ser un entero no negativo.")
     if not _es_finito(RUIDO) or RUIDO < 0:
         raise ValueError("RUIDO debe ser un valor finito no negativo.")
     if not _es_finito(X_MIN) or not _es_finito(X_MAX) or X_MAX <= X_MIN:
         raise ValueError("Se necesita X_MIN < X_MAX, ambos finitos.")
-    if len(P0) != 2 or not all(_es_finito(p) for p in P0):
+    if not isinstance(P0, (tuple, list)) or len(P0) != 2 or not all(_es_finito(p) for p in P0):
         raise ValueError("P0 debe ser un punto (w0, b0) con valores finitos.")
-    if len(V) != 2 or not all(_es_finito(v) for v in V):
+    if not isinstance(V, (tuple, list)) or len(V) != 2 or not all(_es_finito(v) for v in V):
         raise ValueError("V debe ser un vector (v_w, v_b) con valores finitos.")
-    if V[0] == 0.0 and V[1] == 0.0:
+    if float(V[0]) == 0.0 and float(V[1]) == 0.0:
         raise ValueError("V no puede ser (0, 0) porque no se puede normalizar.")
     if not _es_finito(ALPHA) or ALPHA <= 0:
         raise ValueError("ALPHA debe ser un valor finito mayor que cero.")
@@ -96,21 +100,28 @@ def validar_parametros():
         raise ValueError("H debe ser un valor finito mayor que cero.")
     if not _es_finito(TOLERANCIA) or TOLERANCIA <= 0:
         raise ValueError("TOLERANCIA debe ser un valor finito mayor que cero.")
-    if not isinstance(MAX_ITER, int) or isinstance(MAX_ITER, bool) or MAX_ITER <= 0:
+    if isinstance(MAX_ITER, (bool, np.bool_)) or not isinstance(MAX_ITER, (int, np.integer)) or MAX_ITER <= 0:
         raise ValueError("MAX_ITER debe ser un entero positivo.")
     if (
-        not isinstance(MAX_ITER_COMPARACION, int)
-        or isinstance(MAX_ITER_COMPARACION, bool)
+        isinstance(MAX_ITER_COMPARACION, (bool, np.bool_))
+        or not isinstance(MAX_ITER_COMPARACION, (int, np.integer))
         or MAX_ITER_COMPARACION <= 0
     ):
         raise ValueError("MAX_ITER_COMPARACION debe ser un entero positivo.")
-    if len(ALPHAS_COMPARACION) < 2:
+    if not isinstance(ALPHAS_COMPARACION, (tuple, list)) or len(ALPHAS_COMPARACION) < 2:
         raise ValueError("ALPHAS_COMPARACION necesita al menos dos tasas.")
+    tasas_vistas = set()
     for alpha in ALPHAS_COMPARACION:
         if not _es_finito(alpha) or alpha <= 0:
             raise ValueError(
                 "Todas las tasas de ALPHAS_COMPARACION deben ser finitas y positivas."
             )
+        tasa_float = float(alpha)
+        if tasa_float in tasas_vistas:
+            raise ValueError(
+                "ALPHAS_COMPARACION no debe contener tasas duplicadas o equivalentes."
+            )
+        tasas_vistas.add(tasa_float)
 
 
 def _construir_funcion_perdida(x, y):
@@ -201,13 +212,14 @@ def main():
     )
     historiales_por_alpha = {}
     for alpha in ALPHAS_COMPARACION:
-        res = comparacion[str(alpha)]
+        tasa_float = float(alpha)
+        res = comparacion[str(tasa_float)]
         print(
-            f"  alpha={alpha:g}: motivo={MOTIVOS_PARO[res['motivo_paro']]}, "
+            f"  alpha={tasa_float:g}: motivo={MOTIVOS_PARO[res['motivo_paro']]}, "
             f"iteraciones={res['iteraciones']}, "
             f"perdida final={res['perdida_final']:.4f}"
         )
-        historiales_por_alpha[float(alpha)] = np.column_stack(
+        historiales_por_alpha[tasa_float] = np.column_stack(
             [res["w_hist"], res["b_hist"], res["perdida_hist"]]
         )
 
@@ -219,10 +231,15 @@ def main():
     ruta_2 = graficar_curvas_nivel(
         funcion_perdida, funcion_gradiente, historial, P0, u
     )
-    # Escala logaritmica: la tasa divergente llega a ~4e9 y en escala lineal
-    # aplastaria las otras dos curvas contra el eje. El eje lo indica,
-    # como pide el README.
-    ruta_3 = graficar_convergencia(historiales_por_alpha, escala_logaritmica=True)
+    # Escala logaritmica cuando todas las perdidas son estrictamente positivas
+    # (la tasa divergente llega a ~4e9 y en escala lineal aplastaria las otras
+    # curvas). Si se prueba un ajuste exacto sin ruido con L=0, usa lineal.
+    usar_escala_log = all(
+        bool(np.all(hist[:, 2] > 0)) for hist in historiales_por_alpha.values()
+    )
+    ruta_3 = graficar_convergencia(
+        historiales_por_alpha, escala_logaritmica=usar_escala_log
+    )
     print(f"  Figura 1: {ruta_1}")
     print(f"  Figura 2: {ruta_2}")
     print(f"  Figura 3: {ruta_3}")

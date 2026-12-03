@@ -6,7 +6,7 @@
 **Tema:** Derivadas direccionales, vector gradiente y aplicaciones de optimización  
 **Entrega y defensa:** jueves 3 de diciembre de 2026, durante la clase
 
-> **Estado actual del repositorio:** el proyecto está en etapa de implementación. Este README establece la explicación, las responsabilidades y las instrucciones que deberá cumplir el programa. Los comandos de ejecución funcionarán cuando estén terminados `main.py`, `calculo_vectorial.py`, `graficas.py` y `requirements.txt`; todavía no se presuponen resultados numéricos ni figuras generadas.
+> **Estado actual del repositorio:** el simulador está integrado y ejecutable. Los módulos principal, matemático y gráfico están implementados; la suite pasa y las tres figuras se generan a 300 DPI. El reporte LaTeX ya tiene contenido en fuente, pero el PDF debe compilarse en un equipo con distribución TeX instalada.
 
 ---
 
@@ -659,7 +659,8 @@ Sarid elaborará el documento en la **plantilla oficial de LaTeX**, con una exte
 - [ ] Cálculos manuales, dos primeras iteraciones y comparación numérica terminados.
 - [ ] Tabla con distintos valores de `h` y errores correctamente calculados.
 - [ ] Tres figuras automáticas a 300 DPI dentro de `latex/figuras/`.
-- [ ] `reporte_final.tex`, `bibliografia.bib` y `reporte_final.pdf` completos.
+- [ ] `reporte_final.tex` y `bibliografia.bib` completos.
+- [ ] `reporte_final.pdf` compilado y revisado.
 - [ ] Reporte elaborado en la plantilla oficial y con citas bibliográficas.
 - [ ] Repositorio o archivo ZIP preparado, con historial de commits de todos.
 - [ ] Ejecución en vivo ensayada con cambios de `P₀`, `v` y `α`.

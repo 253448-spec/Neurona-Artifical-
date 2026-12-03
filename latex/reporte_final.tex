@@ -1,0 +1,319 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish]{babel}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{float}
+\usepackage{geometry}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{caption}
+\usepackage{csquotes}
+\geometry{margin=2.4cm}
+\hypersetup{hidelinks,colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+
+\title{Proyecto final de Cálculo Vectorial\\[4pt]\large Entrenamiento de una neurona artificial}
+\author{Emmanuel, Carlos, Aarón y Sarid\\Ingeniería en Tecnologías de la Información e Innovación Digital\\Cuatrimestre 4}
+\date{Diciembre de 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Se presenta el desarrollo de un simulador numérico para ajustar una neurona lineal mediante descenso del gradiente. El caso estudia la relación sintética entre carga de un servidor y latencia. La función de pérdida utilizada fue el error cuadrático medio (MSE), las derivadas parciales se aproximaron por diferencias finitas centradas y el vector gradiente orientó el entrenamiento. Se generaron las tres figuras obligatorias a 300 DPI, se comprobó analítica y numéricamente la derivada direccional y se compararon tres tasas de aprendizaje.
+\end{abstract}
+
+\section{Introducción}
+
+Una neurona lineal de una sola entrada calcula
+\[
+\hat y=wx+b,
+\]
+donde $w$ representa la pendiente y $b$ el sesgo o valor base. En este proyecto se relaciona la carga de un servidor, $x$, con su latencia predicha, $\hat y$. Los datos no son mediciones reales; se generaron artificialmente mediante
+\[
+y_i=0.5x_i+20+\varepsilon_i,
+\]
+con $n=200$, carga entre 0 y 100 unidades, ruido de desviación estándar $2$ y semilla fija $42$.
+
+El objetivo principal no fue únicamente ajustar una recta, sino demostrar cómo los conceptos de derivadas parciales, vector gradiente, derivada direccional y optimización permiten construir y comprender un algoritmo numérico.
+
+\section{Marco teórico}
+
+\subsection{Pérdida MSE}
+
+El error cuadrático medio se define como
+\[
+L(w,b)=\frac{1}{n}\sum_{i=1}^{n}\left(y_i-(wx_i+b)\right)^2.
+\]
+Elevar al cuadrado evita que los errores positivos y negativos se cancelen y penaliza con mayor fuerza las desviaciones grandes.
+
+Sus derivadas analíticas son
+\[
+\frac{\partial L}{\partial w}
+=-\frac{2}{n}\sum_{i=1}^{n}x_i(y_i-wx_i-b),
+\]
+\[
+\frac{\partial L}{\partial b}
+=-\frac{2}{n}\sum_{i=1}^{n}(y_i-wx_i-b).
+\]
+
+\subsection{Diferencias finitas centradas}
+
+Las derivadas parciales pueden aproximarse con
+\[
+\frac{\partial L}{\partial w}(w,b)
+\approx\frac{L(w+h,b)-L(w-h,b)}{2h},
+\]
+\[
+\frac{\partial L}{\partial b}(w,b)
+\approx\frac{L(w,b+h)-L(w,b-h)}{2h},
+\]
+donde $h>0$. El parámetro $h$ no es igual al tamaño del paso de entrenamiento.
+
+\subsection{Gradiente y derivada direccional}
+
+El vector gradiente reúne las derivadas parciales:
+\[
+\nabla L(w,b)=\left(\frac{\partial L}{\partial w},\frac{\partial L}{\partial b}\right).
+\]
+
+Para una dirección no nula $v$, se obtiene primero el vector unitario
+\[
+u=\frac{v}{\|v\|}
+\]
+y después la derivada direccional
+\[
+D_uL=\nabla L\cdot u.
+\]
+En una dirección unitaria se cumple
+\[
+-\|\nabla L\|\leq D_uL\leq\|\nabla L\|.
+\]
+
+\subsection{Descenso del gradiente}
+
+Si $P_k=(w_k,b_k)$, la actualización es
+\[
+P_{k+1}=P_k-\alpha\nabla L(P_k),
+\]
+donde $\alpha>0$ es la tasa de aprendizaje. El algoritmo avanza en $-\nabla L$ porque esa dirección disminuye localmente la pérdida.
+
+\section{Desarrollo analítico del caso base}
+
+Los parámetros fueron:
+\begin{table}[H]
+\centering
+\begin{tabular}{ll}
+\toprule
+Parámetro & Valor \\
+\midrule
+Número de datos $n$ & $200$ \\
+Pendiente real $w_{real}$ & $0.5$ \\
+Sesgo real $b_{real}$ & $20.0$ \\
+Ruido & $2.0$ \\
+Semilla & $42$ \\
+Punto inicial $P_0$ & $(0,0)$ \\
+Dirección $v$ & $(1,1)$ \\
+Tasa de aprendizaje $\alpha$ & $0.0002$ \\
+Paso finito $h$ & $10^{-5}$ \\
+Tolerancia & $10^{-3}$ \\
+Máximo de iteraciones & $200000$ \\
+\bottomrule
+\end{tabular}
+\caption{Parámetros del caso base.}
+\end{table}
+
+La pérdida inicial registrada fue
+\[
+L(0,0)=2213.27040127.
+\]
+
+En $P_0=(0,0)$, el gradiente analítico fue
+\[
+\nabla L(0,0)=(-5231.71407765,-89.45257431).
+\]
+El gradiente numérico con $h=10^{-5}$ fue
+\[
+\nabla L(0,0)\approx(-5231.71,-89.45),
+\]
+por lo que coincide con el cálculo analítico.
+
+\subsection{Derivada direccional}
+
+La dirección $v=(1,1)$ se normaliza como
+\[
+u=\frac{(1,1)}{\sqrt{1^2+1^2}}=(0.70710678,0.70710678).
+\]
+
+Por tanto,
+\[
+D_uL(0,0)=(-5231.71407765)(0.70710678)+(-89.45257431)(0.70710678)
+\approx-3762.63.
+\]
+Como el resultado es negativo, la pérdida disminuye al avanzar en esa dirección.
+
+La norma del gradiente fue
+\[
+\|\nabla L(0,0)\|\approx5232.48,
+\]
+y se cumplió
+\[
+-5232.48\leq-3762.63\leq5232.48.
+\]
+
+\subsection{Primeras dos iteraciones}
+
+Para $\alpha=0.0002$:
+\[
+w_1=0-(0.0002)(-5231.71)=1.04634282,
+\]
+\[
+b_1=0-(0.0002)(-89.45257431)=0.01789051,
+\]
+\[
+P_1=(1.04634282,0.01789051),\qquad L(P_1)=277.94683376.
+\]
+
+La segunda iteración produjo
+\[
+P_2=(0.73958478,0.01510360),\qquad L(P_2)=111.63074209.
+\]
+
+\begin{table}[H]
+\centering
+\begin{tabular}{c c c c}
+\toprule
+Iteración & $w$ & $b$ & $L(w,b)$ \\
+\midrule
+0 & 0.00000000 & 0.00000000 & 2213.27040127 \\
+1 & 1.04634282 & 0.01789051 & 277.94683376 \\
+2 & 0.73958478 & 0.01510360 & 111.63074209 \\
+\bottomrule
+\end{tabular}
+\caption{Primeras dos iteraciones del descenso del gradiente.}
+\end{table}
+
+\section{Sensibilidad al paso $h$}
+
+En $P_0=(0,0)$, los valores analíticos fueron
+\[
+\frac{\partial L}{\partial w}=-5231.714077650897,
+\qquad
+\frac{\partial L}{\partial b}=-89.452574312247.
+\]
+
+\begin{table}[H]
+\centering
+\scriptsize
+\begin{tabular}{r c c c c c}
+\toprule
+$h$ & $\partial L/\partial w$ numérica & Error rel. $w$ & $\partial L/\partial b$ numérica & Error rel. $b$ & Observación \\
+\midrule
+$10^0$ & $-5231.7140776509$ & $0.000e+00\%$ & $-89.4525743122$ & $6.355e-14\%$ & Estable \\
+$10^{-2}$ & $-5231.7140776509$ & $4.694e-13\%$ & $-89.4525743123$ & $1.315e-11\%$ & Alta precisión \\
+$10^{-4}$ & $-5231.7140776518$ & $1.648e-11\%$ & $-89.4525743161$ & $4.258e-09\%$ & Alta precisión \\
+$10^{-6}$ & $-5231.7140778086$ & $3.015e-09\%$ & $-89.4525744570$ & $1.619e-07\%$ & Inicio de redondeo \\
+$10^{-8}$ & $-5231.7140671221$ & $2.012e-07\%$ & $-89.4525783224$ & $4.483e-06\%$ & Cancelación creciente \\
+$10^{-10}$ & $-5231.7136578495$ & $8.024e-06\%$ & $-89.4533513929$ & $8.687e-04\%$ & Pérdida de dígitos \\
+$10^{-12}$ & $-5231.8682719488$ & $2.947e-03\%$ & $-89.5852281246$ & $1.483e-01\%$ & Ruido notable \\
+$10^{-14}$ & $-5252.3319027387$ & $3.941e-01\%$ & $-68.2121026330$ & $23.74\%$ & Cancelación severa \\
+$10^{-16}$ & $-6821.2102632970$ & $30.38\%$ & $0.0000000000$ & $100.00\%$ & Colapso parcial \\
+$10^{-18}$ & $0.0000000000$ & $100.00\%$ & $0.0000000000$ & $100.00\%$ & Colapso numérico \\
+\bottomrule
+\end{tabular}
+\caption{Sensibilidad de las derivadas numéricas al variar $h$.}
+\end{table}
+
+El MSE es una función cuadrática en $w$ y $b$; por ello el método de diferencia centrada no tiene error de truncamiento dominante en el desarrollo teórico, aunque sí aparece cancelación por redondeo cuando $h$ es extremadamente pequeño.
+
+\section{Arquitectura del software}
+
+La responsabilidad se dividió en tres módulos:
+\begin{itemize}
+\item \texttt{main.py}: configura parámetros, valida entradas, coordina ejecución y presenta resultados.
+\item \texttt{calculo\_vectorial.py}: genera datos, calcula pérdida, gradientes, derivada direccional y descenso.
+\item \texttt{graficas.py}: recibe los historiales y exporta las tres figuras a 300 DPI.
+\end{itemize}
+
+El flujo completo es:
+\[
+\text{Datos}\rightarrow\text{Predicción}\rightarrow\text{MSE}\rightarrow\nabla L\rightarrow P_{k+1}\rightarrow\text{Figuras}.
+\]
+
+Las pruebas unitarias verificaron MSE, gradientes, derivada direccional, casos límite, historiales, divergencia y exportación de PNG.
+
+\section{Resultados y figuras}
+
+Después de `93345` iteraciones, el caso base produjo
+\[
+w=0.5132,\qquad b=19.3796,
+\]
+con pérdida final
+\[
+L(w,b)=3.98323522.
+\]
+Por comparación con mínimos cuadrados ordinarios, el mínimo exacto de la muestra fue aproximadamente
+\[
+w^*=0.51318418,\qquad b^*=19.38168277,
+\qquad L(w^*,b^*)=3.98323420.
+\]
+La neurona final aproximada fue
+\[
+\hat y=0.5132x+19.3796.
+\]
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\textwidth]{figuras/figura_1_superficie_3d.png}
+\caption{Superficie de pérdida y trayectoria del descenso del gradiente.}
+\end{figure}
+
+La superficie representa el valor de $L(w,b)$. Los puntos inicial y final permiten observar el desplazamiento hacia una zona cercana al mínimo. La trayectoria no es una figura decorativa: contiene los valores registrados por el algoritmo.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\textwidth]{figuras/figura_2_curvas_nivel.png}
+\caption{Curvas de nivel, gradiente, dirección $u$ y trayectoria.}
+\end{figure}
+
+Las curvas de nivel muestran regiones con igual pérdida. Las flechas indican la dirección del gradiente y la flecha roja representa $u=(1,1)/\sqrt2$. La trayectoria avanza aproximadamente en la dirección contraria al gradiente.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\textwidth]{figuras/figura_3_convergencia.png}
+\caption{Comparación de convergencia para distintas tasas de aprendizaje.}
+\end{figure}
+
+Se compararon las tasas
+\begin{table}[H]
+\centering
+\begin{tabular}{c c c c}
+\toprule
+$\alpha$ & Iteraciones & Pérdida final & Clasificación \\
+\midrule
+$10^{-5}$ & $20000$ & $79.6318$ & Sin converger en el límite \\
+$2\times10^{-4}$ & $20000$ & $5.8005$ & Sin converger en el límite de comparación \\
+$5\times10^{-4}$ & $9$ & $4.029\times10^9$ & Divergencia \\
+\bottomrule
+\end{tabular}
+\caption{Comparación de tasas de aprendizaje.}
+\end{table}
+
+La gráfica usa escala logarítmica porque una divergencia de aproximadamente $4.0\times10^9$ aplasta las curvas pequeñas si se usa escala lineal. La tasa `2e-4` sí alcanza convergencia en el entrenamiento completo de `93345` iteraciones.
+
+\section{Conclusiones}
+
+El descenso del gradiente permitió ajustar una neurona lineal desde $P_0=(0,0)$ hasta parámetros cercanos al mínimo cuadrático de los datos sintéticos. La derivada direccional fue negativa en la dirección $(1,1)$, lo que confirmó que esa dirección disminuye inicialmente la pérdida.
+
+Las diferencias finitas coincidieron con las derivadas analíticas para valores moderados de $h$. Al reducir $h$ excesivamente apareció cancelación numérica. Esto mostró que no conviene usar el paso finito más pequeño posible sin considerar el redondeo de punto flotante.
+
+La tasa de aprendizaje es crítica: una tasa pequeña necesita más iteraciones, una adecuada ofrece convergencia estable y una demasiado grande genera divergencia. El proyecto mostró de manera integrada los conceptos de gradiente, derivada direccional, optimización y visualización matemática.
+
+\bibliographystyle{plain}
+\bibliography{bibliografia}
+\end{document}
